@@ -831,7 +831,6 @@ struct TVJoinCard: View {
             if JoinQRCheck.isOn, let guest = model.shownGuestURL, let wifi = model.wifiPayload {
                 JoinQRCheck.run([
                     ("wifi", AnyView(JoinQRTile(payload: wifi, metrics: .tv)), wifi),
-                    ("wifi-dimmed", AnyView(JoinQRTile(payload: wifi, metrics: .tv).compositingGroup().opacity(JoinStepMetrics.firstStepOpacity)), wifi),
                     ("guest", AnyView(JoinQRTile(payload: guest.absoluteString, metrics: .tv)), guest.absoluteString),
                 ])
             }
@@ -845,7 +844,6 @@ struct TVJoinCard: View {
         HStack(spacing: 0) {
             JoinStepView(number: 1, title: "Join Wi\u{2011}Fi", detail: "Network: \(model.wifiSSID)",
                          payload: wifi, metrics: .tv)
-                .compositingGroup().opacity(JoinStepMetrics.firstStepOpacity)
                 .padding(.trailing, 18)
             Rectangle().fill(.white.opacity(0.15)).frame(width: 1)
             JoinStepView(number: 2, title: "Join queue", detail: "or go to",

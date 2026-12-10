@@ -992,7 +992,6 @@ struct GuestQRCard: View {
             if JoinQRCheck.isOn, let url = model.guestURL, let wifi = model.wifiJoinPayload {
                 JoinQRCheck.run([
                     ("wifi", AnyView(JoinQRTile(payload: wifi, metrics: .pad)), wifi),
-                    ("wifi-dimmed", AnyView(JoinQRTile(payload: wifi, metrics: .pad).compositingGroup().opacity(JoinStepMetrics.firstStepOpacity)), wifi),
                     ("guest", AnyView(JoinQRTile(payload: url.absoluteString, metrics: .pad)), url.absoluteString),
                 ])
             }
@@ -1005,7 +1004,6 @@ struct GuestQRCard: View {
     @ViewBuilder private func twoSteps(url: URL, wifi: String) -> some View {
         let wifiStep = JoinStepView(number: 1, title: "Join Wi\u{2011}Fi", detail: "Network: \(model.shownWifi.ssid)",
                                     payload: wifi, metrics: .pad)
-            .compositingGroup().opacity(JoinStepMetrics.firstStepOpacity)
         let queueStep = JoinStepView(number: 2, title: "Join queue", detail: "or go to",
                                      address: Self.display(model.friendlyURL ?? url), payload: url.absoluteString, metrics: .pad)
         if compact {

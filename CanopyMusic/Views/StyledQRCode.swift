@@ -209,9 +209,6 @@ struct JoinStepMetrics {
     /// generator's own one-module border, about two modules of quiet zone).
     static let codeMargin: CGFloat = 0.04
 
-    /// Step one (Wi‑Fi) is drawn dimmed: step two is where guests end up.
-    static let firstStepOpacity: Double = 0.45
-
     static let pad = JoinStepMetrics(badge: 22, title: 16, detail: 13, address: 15, lineSpacing: 5,
                                      codeGap: 12, code: 108, codeCorner: 12)
     static let tv = JoinStepMetrics(badge: 32, title: 22, detail: 20, address: 21, lineSpacing: 7,

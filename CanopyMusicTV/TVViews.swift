@@ -817,7 +817,82 @@ struct TVRequesterPill: View {
 struct TVJoinCard: View {
     @Environment(TVModel.self) private var model
 
+    /// The two-step codes' size: at least the one-step code's (128), as they're scanned from the room.
+    static let qrSize: CGFloat = 150
+
     var body: some View {
+        Group {
+            if let wifi = model.wifiPayload, let guest = model.shownGuestURL {
+                twoSteps(wifi: wifi, guest: guest)
+            } else {
+                oneStep
+            }
+        }
+        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        #if DEBUG
+        .task(id: "\(model.shownGuestURL?.absoluteString ?? "")|\(model.wifiPayload ?? "")") {
+            if JoinQRCheck.isOn, let guest = model.shownGuestURL, let wifi = model.wifiPayload {
+                JoinQRCheck.run(wifi: wifi, guest: guest.absoluteString, size: Self.qrSize)
+            }
+        }
+        #endif
+    }
+
+    // MARK: Two steps (Wi‑Fi set)
+
+    private func twoSteps(wifi: String, guest: URL) -> some View {
+        HStack(spacing: 0) {
+            step(1, title: "Join Wi\u{2011}Fi") {
+                Text("Network: \(model.wifiSSID)")
+                    .font(.system(size: 20))
+                    .foregroundStyle(.white.opacity(0.6))
+            } code: {
+                JoinQRTile(payload: wifi, symbol: "wifi", plain: model.session.wifi.simpleQR, size: Self.qrSize)
+            }
+            .padding(.trailing, 18)
+            Rectangle().fill(.white.opacity(0.15)).frame(width: 1)
+            step(2, title: "Join queue") {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("or go to")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.white.opacity(0.6))
+                    Text(Self.display(model.shownFriendlyURL ?? guest))
+                        .font(.system(size: 21, weight: .semibold).monospaced())
+                        // Zone names make long addresses (`living-room.local`): a second line before shrinking.
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.6)
+                }
+            } code: {
+                JoinQRTile(payload: guest.absoluteString, symbol: "music.note", size: Self.qrSize)
+            }
+            .padding(.leading, 18)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(20)
+    }
+
+    private func step(_ number: Int, title: String, @ViewBuilder detail: () -> some View,
+                      @ViewBuilder code: () -> some View) -> some View {
+        // Text from the tile's top edge, so both steps' badges and titles line up.
+        HStack(alignment: .top, spacing: 14) {
+            VStack(alignment: .leading, spacing: 7) {
+                JoinStepBadge(number: number, size: 32)
+                    .padding(.bottom, 2)
+                Text(title)
+                    .font(.system(size: 26, weight: .bold))
+                detail()
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            Spacer(minLength: 0)
+            code()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: One step (no Wi‑Fi)
+
+    private var oneStep: some View {
         HStack(spacing: 24) {
             TVQRCode(payload: model.shownGuestURL?.absoluteString)
                 .frame(width: 128, height: 128)
@@ -834,27 +909,8 @@ struct TVJoinCard: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if let wifi = model.wifiPayload {
-                // Same as the iPad's: the Wi‑Fi symbol says what it is, unless the host chose a plain
-                // code for phones that struggle with it.
-                if model.session.wifi.simpleQR {
-                    VStack(spacing: 6) {
-                        QRCodeView(payload: wifi, inverted: true)
-                            .frame(width: 74, height: 74)
-                            .opacity(0.75)
-                        Text("Join Wi\u{2011}Fi")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.5))
-                    }
-                } else {
-                    HalftoneQRCode(payload: wifi, symbol: "wifi", symbolScale: 0.6, dotScale: 0.7)
-                        .frame(width: 88, height: 88)
-                        .opacity(0.75)
-                }
-            }
         }
         .padding(22)
-        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 
     static func display(_ url: URL?) -> String {

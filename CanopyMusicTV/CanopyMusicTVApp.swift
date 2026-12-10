@@ -970,6 +970,14 @@ final class TVModel {
         return LocalNetwork.wifiJoinPayload(ssid: session.wifi.ssid, password: session.wifi.password)
     }
 
+    /// The network `wifiPayload` joins, named on the join card.
+    var wifiSSID: String {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-fakeWifi") { return "Canopy Guest" }
+        #endif
+        return session.wifi.ssid
+    }
+
     /// A display that isn't connected to its hub (yet, or any more).
     var isWaitingForHub: Bool {
         role == .display && connection.map { !$0.isConnected } == true

@@ -331,8 +331,7 @@ final class TVModel {
         session.reorderLimit = ReorderLimit(defaults: defaults)
         session.displaysCanControl = defaults.object(forKey: "displaysCanControl") as? Bool ?? true
         session.screensaverWhilePlaying = defaults.bool(forKey: "screensaverWhilePlaying")
-        session.wifi = WifiDetails(ssid: defaults.string(forKey: "wifiSSID") ?? "", password: defaults.string(forKey: "wifiPassword") ?? "",
-                                   simpleQR: defaults.bool(forKey: "wifiSimpleQR"))
+        session.wifi = WifiDetails(ssid: defaults.string(forKey: "wifiSSID") ?? "", password: defaults.string(forKey: "wifiPassword") ?? "")
         // Sonos's own crossfade, from the party page's Crossfade button (tvOS's player has none).
         // Kept by the session for any engine it swaps in.
         session.setCrossfade(enabled: defaults.bool(forKey: "crossfade"), duration: nil)
@@ -351,7 +350,6 @@ final class TVModel {
             if let crossfade = self.session.crossfade { self.defaults.set(crossfade, forKey: "crossfade") }
             self.defaults.set(self.session.wifi.ssid, forKey: "wifiSSID")
             self.defaults.set(self.session.wifi.password, forKey: "wifiPassword")
-            self.defaults.set(self.session.wifi.simpleQR, forKey: "wifiSimpleQR")
             if let name = self.session.zoneName { self.zoneName = name }
             self.followZoneName()
             self.advertise()

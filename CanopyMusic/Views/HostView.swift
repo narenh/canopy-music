@@ -897,11 +897,8 @@ private struct SettingsSheet: View {
                         .autocorrectionDisabled()
                         .textContentType(nil)
                     WifiPasswordField(password: $model.wifiPassword)
-                    Toggle("Simple QR Code", isOn: $model.wifiSimpleQR)
                 } header: {
                     Text("Wi\u{2011}Fi Information")
-                } footer: {
-                    Text("Shows a “Join Wi\u{2011}Fi” QR code. Turn on Simple QR Code if a phone has trouble scanning it.")
                 }
                 .listRowBackground(Color.white.opacity(0.08))
                 // The zone's name and PIN are on the host screen's Zone section.

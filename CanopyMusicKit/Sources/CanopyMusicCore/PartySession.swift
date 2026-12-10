@@ -12,13 +12,27 @@ public struct PlaybackSnapshot: Codable, Equatable, Sendable {
 public struct WifiDetails: Codable, Equatable, Sendable {
     public var ssid: String
     public var password: String
-    /// A plain QR code instead of the halftone one with the Wi‑Fi symbol, for phones that struggle.
-    public var simpleQR: Bool
 
-    public init(ssid: String = "", password: String = "", simpleQR: Bool = false) {
+    public init(ssid: String = "", password: String = "") {
         self.ssid = ssid
         self.password = password
-        self.simpleQR = simpleQR
+    }
+
+    private enum CodingKeys: String, CodingKey { case ssid, password, simpleQR }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ssid = try c.decode(String.self, forKey: .ssid)
+        password = try c.decode(String.self, forKey: .password)
+    }
+
+    /// Still writes the retired `simpleQR` (always false): displays and pages from before it was
+    /// removed require the key.
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(ssid, forKey: .ssid)
+        try c.encode(password, forKey: .password)
+        try c.encode(false, forKey: .simpleQR)
     }
 }
 

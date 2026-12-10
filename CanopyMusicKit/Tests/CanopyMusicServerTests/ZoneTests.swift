@@ -148,13 +148,13 @@ struct ZoneTests {
     @Test func displayShowsTheHubsWifi() async throws {
         let (hub, server, task) = try await makeHub(port: 18773)
         defer { task.cancel(); Task { await server.stop() } }
-        hub.wifi = WifiDetails(ssid: "Party", password: "hunter22", simpleQR: true)
+        hub.wifi = WifiDetails(ssid: "Party", password: "hunter22")
         let connection = ZoneConnection(baseURL: URL(string: "http://127.0.0.1:18773")!, clientID: "kitchen", name: "Kitchen iPad", kind: .ipad)
         let display = PartySession(remote: connection)
         connection.start(session: display)
         defer { connection.stop() }
 
-        #expect(await waitFor { display.wifi == WifiDetails(ssid: "Party", password: "hunter22", simpleQR: true) })
+        #expect(await waitFor { display.wifi == WifiDetails(ssid: "Party", password: "hunter22") })
         // A host changes it on the web page: the display follows, and clearing it clears it.
         hub.applyHostSettings(zoneName: nil, phonesCanReorder: nil, displaysCanControl: nil,
                               wifi: WifiDetails(ssid: "Guests", password: "letmein1"))
@@ -402,7 +402,7 @@ struct HostSettingsTests {
             "key": "secret", "wifi": ["ssid": "Party", "password": "hunter22", "simpleQR": true],
         ])
         #expect(code == 200)
-        #expect(hub.wifi == WifiDetails(ssid: "Party", password: "hunter22", simpleQR: true))
+        #expect(hub.wifi == WifiDetails(ssid: "Party", password: "hunter22"))
         // Guests never get it.
         let state = try await URLSession.shared.data(from: URL(string: "http://127.0.0.1:18794/api/state")!).0
         #expect(!String(decoding: state, as: UTF8.self).contains("hunter22"))

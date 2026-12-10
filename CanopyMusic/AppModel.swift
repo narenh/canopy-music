@@ -169,7 +169,6 @@ final class AppModel {
     var wifiSSID: String { didSet { defaults.set(wifiSSID, forKey: "wifiSSID"); session.wifi.ssid = wifiSSID } }
     var wifiPassword: String { didSet { defaults.set(wifiPassword, forKey: "wifiPassword"); session.wifi.password = wifiPassword } }
     /// Plain Join Wi‑Fi code with a caption, for phones that struggle with the Wi‑Fi symbol design.
-    var wifiSimpleQR: Bool { didSet { defaults.set(wifiSimpleQR, forKey: "wifiSimpleQR"); session.wifi.simpleQR = wifiSimpleQR } }
     /// Runs the LAN web server guests use to queue from their phones.
     /// Guests can drag songs around from their phones. Off: phones can still add and remove their own.
     var phoneReorderEnabled: Bool {
@@ -306,7 +305,6 @@ final class AppModel {
         crossfadeSeconds = defaults.double(forKey: "crossfadeSeconds")
         wifiSSID = defaults.string(forKey: "wifiSSID") ?? ""
         wifiPassword = defaults.string(forKey: "wifiPassword") ?? ""
-        wifiSimpleQR = defaults.bool(forKey: "wifiSimpleQR")
         phoneQueueEnabled = defaults.object(forKey: "phoneQueueEnabled") as? Bool ?? true
         phoneReorderEnabled = defaults.object(forKey: "phoneReorderEnabled") as? Bool ?? true
         reorderLimit = ReorderLimit(defaults: defaults)
@@ -1203,7 +1201,7 @@ final class AppModel {
         session.displaysCanControl = displaysCanControl
         session.phonesCanQueue = phoneQueueEnabled
         session.reorderLimit = reorderLimit
-        session.wifi = WifiDetails(ssid: wifiSSID, password: wifiPassword, simpleQR: wifiSimpleQR)
+        session.wifi = WifiDetails(ssid: wifiSSID, password: wifiPassword)
         // The engine's rooms, as they join and leave, are the output; hosts' phones get the
         // volume row and Devices (only rooms and volumes: moving off Sonos is the start screen's).
         sonosController.connect(session)
@@ -1269,7 +1267,6 @@ final class AppModel {
             let wifi = self.session.wifi
             if wifi.ssid != self.wifiSSID { self.wifiSSID = wifi.ssid }
             if wifi.password != self.wifiPassword { self.wifiPassword = wifi.password }
-            if wifi.simpleQR != self.wifiSimpleQR { self.wifiSimpleQR = wifi.simpleQR }
         }
         // A host stopped the zone from the web page (it asked them first): as ending it here does.
         session.onStopRequested = { [weak self] in self?.endZone() }
@@ -1468,7 +1465,7 @@ final class AppModel {
 
     /// The guest Wi‑Fi for the "Join Wi‑Fi" code: this hub's own, or (display) its hub's, from snapshots.
     var shownWifi: WifiDetails {
-        isDisplay ? session.wifi : WifiDetails(ssid: wifiSSID, password: wifiPassword, simpleQR: wifiSimpleQR)
+        isDisplay ? session.wifi : WifiDetails(ssid: wifiSSID, password: wifiPassword)
     }
 
     var wifiJoinPayload: String? {

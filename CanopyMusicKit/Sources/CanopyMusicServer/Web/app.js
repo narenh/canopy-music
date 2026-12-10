@@ -2983,8 +2983,7 @@
     $("settings-wifi-ssid").textContent = !w ? "" : w.ssid || "Not set";
     $("settings-wifi-btn").textContent = w && w.ssid ? "Change" : "Set";
     // Until they've loaded, so a save can't blank the others.
-    for (const id of ["settings-wifi-btn", "settings-wifi-simple"]) $(id).disabled = !w;
-    if (w) $("settings-wifi-simple").checked = w.simpleQR;
+    $("settings-wifi-btn").disabled = !w;
   }
 
   $("settings-btn").addEventListener("click", () => {
@@ -3030,10 +3029,6 @@
       if (!(await saveSetting({ [field]: on }))) event.target.checked = !on;
     });
   }
-  $("settings-wifi-simple").addEventListener("change", async (event) => {
-    const next = { ...wifiDetails, simpleQR: event.target.checked };
-    if (await saveSetting({ wifi: next })) wifiDetails = next; else event.target.checked = !next.simpleQR;
-  });
 
   // The Wi‑Fi dialog: network and password together, saved as one change. Empty fields clear
   // them (no network: no "Join Wi‑Fi" code; no password: an open network).

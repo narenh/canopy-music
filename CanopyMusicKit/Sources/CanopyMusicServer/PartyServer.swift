@@ -361,7 +361,7 @@ public final class PartyServer: Sendable {
                 phonesCanReorder: body.phonesCanReorder,
                 reorderLimit: body.reorderLimit,
                 displaysCanControl: body.displaysCanControl,
-                wifi: body.wifi.map { WifiDetails(ssid: String($0.ssid.prefix(32)), password: String($0.password.prefix(63)), simpleQR: $0.simpleQR) },
+                wifi: body.wifi.map { WifiDetails(ssid: String($0.ssid.prefix(32)), password: String($0.password.prefix(63))) },
                 screensaverWhilePlaying: body.screensaverWhilePlaying,
                 crossfade: body.crossfade
             )

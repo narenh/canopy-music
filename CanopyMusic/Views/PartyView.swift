@@ -1018,6 +1018,9 @@ struct GuestQRCard: View {
                 Text(Self.display(model.friendlyURL ?? url))
                     .font(.system(size: 15, weight: .semibold).monospaced())
                     .foregroundStyle(.white.opacity(0.9))
+                    // Zone names make long addresses (`living-room.local`): a second line before shrinking.
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
             }
         } code: {
             JoinQRTile(payload: url.absoluteString, symbol: "music.note", size: Self.qrSize)

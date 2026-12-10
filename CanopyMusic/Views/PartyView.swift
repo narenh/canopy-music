@@ -993,7 +993,11 @@ struct GuestQRCard: View {
         #if DEBUG
         .task(id: "\(model.guestURL?.absoluteString ?? "")|\(model.wifiJoinPayload ?? "")") {
             if JoinQRCheck.isOn, let url = model.guestURL, let wifi = model.wifiJoinPayload {
-                JoinQRCheck.run(wifi: wifi, guest: url.absoluteString, size: Self.qrSize)
+                JoinQRCheck.run([
+                    ("wifi-halftone", AnyView(wifiCode(wifi, simple: false)), wifi),
+                    ("wifi-simple", AnyView(wifiCode(wifi, simple: true)), wifi),
+                    ("guest", AnyView(qr(url.absoluteString)), url.absoluteString),
+                ])
             }
         }
         #endif
@@ -1007,8 +1011,7 @@ struct GuestQRCard: View {
                 .font(.system(size: 13))
                 .foregroundStyle(.white.opacity(0.6))
         } code: {
-            JoinQRTile(payload: wifi, symbol: "wifi", plain: model.shownWifi.simpleQR, size: Self.qrSize)
-                .accessibilityLabel("Join Wi\u{2011}Fi QR code")
+            wifiCode(wifi, simple: model.shownWifi.simpleQR)
         }
         let queueStep = step(2, title: "Join queue") {
             VStack(alignment: .leading, spacing: 1) {
@@ -1023,8 +1026,7 @@ struct GuestQRCard: View {
                     .minimumScaleFactor(0.6)
             }
         } code: {
-            JoinQRTile(payload: url.absoluteString, symbol: "music.note", size: Self.qrSize)
-                .accessibilityLabel("Join queue QR code")
+            qr(url.absoluteString)
         }
         if compact {
             VStack(spacing: 0) {
@@ -1091,6 +1093,22 @@ struct GuestQRCard: View {
             }
         }
         .padding(14)
+    }
+
+    /// Today's Wi‑Fi code, at the guest code's size: the halftone Wi‑Fi symbol, or the host's
+    /// plain code (the step's title says what it is, so no caption under it).
+    @ViewBuilder private func wifiCode(_ wifi: String, simple: Bool) -> some View {
+        if simple {
+            QRCodeView(payload: wifi, inverted: true)
+                .frame(width: Self.qrSize, height: Self.qrSize)
+                .opacity(0.75)
+                .accessibilityLabel("Join Wi\u{2011}Fi QR code")
+        } else {
+            HalftoneQRCode(payload: wifi, symbol: "wifi", symbolScale: 0.6, dotScale: 0.7)
+                .frame(width: Self.qrSize, height: Self.qrSize)
+                .opacity(0.75)
+                .accessibilityLabel("Join Wi\u{2011}Fi QR code")
+        }
     }
 
     private func qr(_ payload: String, size: CGFloat = 108) -> some View {

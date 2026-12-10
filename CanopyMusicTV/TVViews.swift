@@ -832,7 +832,11 @@ struct TVJoinCard: View {
         #if DEBUG
         .task(id: "\(model.shownGuestURL?.absoluteString ?? "")|\(model.wifiPayload ?? "")") {
             if JoinQRCheck.isOn, let guest = model.shownGuestURL, let wifi = model.wifiPayload {
-                JoinQRCheck.run(wifi: wifi, guest: guest.absoluteString, size: Self.qrSize)
+                JoinQRCheck.run([
+                    ("wifi-halftone", AnyView(Self.wifiCode(wifi, simple: false)), wifi),
+                    ("wifi-simple", AnyView(Self.wifiCode(wifi, simple: true)), wifi),
+                    ("guest", AnyView(TVQRCode(payload: guest.absoluteString).frame(width: Self.qrSize, height: Self.qrSize)), guest.absoluteString),
+                ])
             }
         }
         #endif
@@ -847,7 +851,7 @@ struct TVJoinCard: View {
                     .font(.system(size: 20))
                     .foregroundStyle(.white.opacity(0.6))
             } code: {
-                JoinQRTile(payload: wifi, symbol: "wifi", plain: model.session.wifi.simpleQR, size: Self.qrSize)
+                Self.wifiCode(wifi, simple: model.session.wifi.simpleQR)
             }
             .padding(.trailing, 18)
             Rectangle().fill(.white.opacity(0.15)).frame(width: 1)
@@ -863,7 +867,8 @@ struct TVJoinCard: View {
                         .minimumScaleFactor(0.6)
                 }
             } code: {
-                JoinQRTile(payload: guest.absoluteString, symbol: "music.note", size: Self.qrSize)
+                TVQRCode(payload: guest.absoluteString)
+                    .frame(width: Self.qrSize, height: Self.qrSize)
             }
             .padding(.leading, 18)
         }
@@ -888,6 +893,20 @@ struct TVJoinCard: View {
             code()
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// Today's Wi‑Fi code, at the guest code's size: the halftone Wi‑Fi symbol, or the host's
+    /// plain code (the step's title says what it is, so no caption under it).
+    @ViewBuilder static func wifiCode(_ wifi: String, simple: Bool) -> some View {
+        if simple {
+            QRCodeView(payload: wifi, inverted: true)
+                .frame(width: qrSize, height: qrSize)
+                .opacity(0.75)
+        } else {
+            HalftoneQRCode(payload: wifi, symbol: "wifi", symbolScale: 0.6, dotScale: 0.7)
+                .frame(width: qrSize, height: qrSize)
+                .opacity(0.75)
+        }
     }
 
     // MARK: One step (no Wi‑Fi)

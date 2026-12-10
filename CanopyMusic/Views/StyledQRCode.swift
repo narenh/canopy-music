@@ -178,29 +178,6 @@ struct StyledQRCode: View {
     }
 }
 
-/// A code on a join card: dark modules on a white rounded tile, the same size and weight for every
-/// step. With a symbol it's `StyledQRCode`'s squares on light, symbol in a cleared center
-/// (correction H); `plain` is the generator's own code (the host's "simple QR" for Wi‑Fi).
-struct JoinQRTile: View {
-    let payload: String
-    var symbol: String?
-    var plain = false
-    var size: CGFloat
-
-    var body: some View {
-        Group {
-            if plain {
-                QRCodeView(payload: payload)
-            } else {
-                StyledQRCode(payload: payload, shape: .square, symbol: symbol, correction: "H", foreground: .black)
-            }
-        }
-        .padding(size * 0.075)
-        .frame(width: size, height: size)
-        .background(.white, in: RoundedRectangle(cornerRadius: size * 0.11, style: .continuous))
-    }
-}
-
 /// The step number on a join card: a small white circle.
 struct JoinStepBadge: View {
     let number: Int
@@ -432,23 +409,20 @@ struct QRGallery: View {
 enum JoinQRCheck {
     static var isOn: Bool { ProcessInfo.processInfo.arguments.contains("-joinQRCheck") }
 
-    @MainActor static func run(wifi: String, guest: String, size: CGFloat) {
-        let tiles: [(String, JoinQRTile, String)] = [
-            ("wifi-symbol", JoinQRTile(payload: wifi, symbol: "wifi", size: size), wifi),
-            ("wifi-simple", JoinQRTile(payload: wifi, plain: true, size: size), wifi),
-            ("guest-symbol", JoinQRTile(payload: guest, symbol: "music.note", size: size), guest),
-        ]
-        for (name, tile, expected) in tiles {
+    /// Each case: a name, the code as the card draws it, and what it must read as.
+    @MainActor static func run(_ codes: [(name: String, view: AnyView, expected: String)]) {
+        for code in codes {
             for scale in [1.0, 2.0] {
-                let shown = tile.padding(20).background(Color(red: 0.12, green: 0.08, blue: 0.1))
+                let shown = code.view.padding(20).background(Color(red: 0.12, green: 0.08, blue: 0.1))
                 let renderer = ImageRenderer(content: shown)
                 renderer.scale = scale
-                guard let image = renderer.cgImage else { print("[joinqr] \(name) @\(scale)x render failed"); continue }
-                let url = FileManager.default.temporaryDirectory.appending(path: "joinqr-\(name)@\(Int(scale))x.png")
+                guard let image = renderer.cgImage else { print("[joinqr] \(code.name) @\(scale)x render failed"); continue }
+                let url = FileManager.default.temporaryDirectory.appending(path: "joinqr-\(code.name)@\(Int(scale))x.png")
                 try? UIImage(cgImage: image).pngData()?.write(to: url)
                 let vision = visionDecode(image), coreImage = coreImageDecode(image)
-                let verdict = (vision == expected ? "PASS" : "FAIL") + " vision · " + (coreImage == expected ? "PASS" : "FAIL") + " coreimage"
-                print("[joinqr] \(name) \(Int(size))pt @\(Int(scale))x: \(verdict) vision=\(vision ?? "nil") coreimage=\(coreImage ?? "nil") file=\(url.path)")
+                let flipped = DecodeBadge.inverted(image).flatMap(coreImageDecode)
+                let mark = { (value: String?) in value == code.expected ? "PASS" : "FAIL" }
+                print("[joinqr] \(code.name) @\(Int(scale))x: \(mark(vision)) vision · \(mark(coreImage)) coreimage · \(mark(flipped)) coreimage-flipped coreimage=\(coreImage ?? "nil") file=\(url.path)")
             }
         }
         print("[joinqr] done")

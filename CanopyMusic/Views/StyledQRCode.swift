@@ -178,6 +178,43 @@ struct StyledQRCode: View {
     }
 }
 
+/// A code on a join card: dark modules on a white rounded tile, the same size and weight for every
+/// step. With a symbol it's `StyledQRCode`'s squares on light, symbol in a cleared center
+/// (correction H); `plain` is the generator's own code (the host's "simple QR" for Wi‑Fi).
+struct JoinQRTile: View {
+    let payload: String
+    var symbol: String?
+    var plain = false
+    var size: CGFloat
+
+    var body: some View {
+        Group {
+            if plain {
+                QRCodeView(payload: payload)
+            } else {
+                StyledQRCode(payload: payload, shape: .square, symbol: symbol, correction: "H", foreground: .black)
+            }
+        }
+        .padding(size * 0.075)
+        .frame(width: size, height: size)
+        .background(.white, in: RoundedRectangle(cornerRadius: size * 0.11, style: .continuous))
+    }
+}
+
+/// The step number on a join card: a small white circle.
+struct JoinStepBadge: View {
+    let number: Int
+    var size: CGFloat = 22
+
+    var body: some View {
+        Text("\(number)")
+            .font(.system(size: size * 0.6, weight: .bold).monospacedDigit())
+            .foregroundStyle(.black)
+            .frame(width: size, height: size)
+            .background(.white, in: Circle())
+    }
+}
+
 /// A large symbol drawn through the code ("halftone"): the symbol is filled light, and inside it
 /// only each module's center carries the code (a dark dot where the code needs a gap). Scanners
 /// sample module centers, so the code still reads while the symbol stays big.
@@ -387,6 +424,51 @@ struct QRGallery: View {
         } else {
             code.padding(14)
         }
+    }
+}
+
+/// `-joinQRCheck`: renders each join-card tile as shown (on the card's dark background) and
+/// decodes it, printing `[joinqr]` lines with what Vision and Core Image each read.
+enum JoinQRCheck {
+    static var isOn: Bool { ProcessInfo.processInfo.arguments.contains("-joinQRCheck") }
+
+    @MainActor static func run(wifi: String, guest: String, size: CGFloat) {
+        let tiles: [(String, JoinQRTile, String)] = [
+            ("wifi-symbol", JoinQRTile(payload: wifi, symbol: "wifi", size: size), wifi),
+            ("wifi-simple", JoinQRTile(payload: wifi, plain: true, size: size), wifi),
+            ("guest-symbol", JoinQRTile(payload: guest, symbol: "music.note", size: size), guest),
+        ]
+        for (name, tile, expected) in tiles {
+            for scale in [1.0, 2.0] {
+                let shown = tile.padding(20).background(Color(red: 0.12, green: 0.08, blue: 0.1))
+                let renderer = ImageRenderer(content: shown)
+                renderer.scale = scale
+                guard let image = renderer.cgImage else { print("[joinqr] \(name) @\(scale)x render failed"); continue }
+                let url = FileManager.default.temporaryDirectory.appending(path: "joinqr-\(name)@\(Int(scale))x.png")
+                try? UIImage(cgImage: image).pngData()?.write(to: url)
+                let vision = visionDecode(image), coreImage = coreImageDecode(image)
+                let verdict = (vision == expected ? "PASS" : "FAIL") + " vision · " + (coreImage == expected ? "PASS" : "FAIL") + " coreimage"
+                print("[joinqr] \(name) \(Int(size))pt @\(Int(scale))x: \(verdict) vision=\(vision ?? "nil") coreimage=\(coreImage ?? "nil") file=\(url.path)")
+            }
+        }
+        print("[joinqr] done")
+    }
+
+    static func visionDecode(_ image: CGImage) -> String? {
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.qr]
+        do {
+            try VNImageRequestHandler(cgImage: image).perform([request])
+        } catch {
+            print("[joinqr] vision error: \(error)")
+            return nil
+        }
+        return request.results?.first?.payloadStringValue
+    }
+
+    static func coreImageDecode(_ image: CGImage) -> String? {
+        let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+        return (detector?.features(in: CIImage(cgImage: image)).first as? CIQRCodeFeature)?.messageString
     }
 }
 

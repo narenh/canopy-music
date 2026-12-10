@@ -973,22 +973,100 @@ private struct ProgressBar: View {
 // MARK: - QR card
 
 struct GuestQRCard: View {
-    /// Too narrow for both codes side by side (portrait, small windows): the Wi‑Fi code goes
-    /// below the phone code, so the text keeps its room.
+    /// Too narrow for side-by-side (portrait, small windows): stacked, step 1 above step 2 with
+    /// Wi‑Fi; today's codes one above the other without.
     var compact = false
     @Environment(AppModel.self) private var model
 
+    /// The join codes' size: scanned from across a room.
+    static let qrSize: CGFloat = 108
+
     var body: some View {
+        Group {
+            if let url = model.guestURL, let wifi = model.wifiJoinPayload {
+                twoSteps(url: url, wifi: wifi)
+            } else {
+                oneStep
+            }
+        }
+        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        #if DEBUG
+        .task(id: "\(model.guestURL?.absoluteString ?? "")|\(model.wifiJoinPayload ?? "")") {
+            if JoinQRCheck.isOn, let url = model.guestURL, let wifi = model.wifiJoinPayload {
+                JoinQRCheck.run(wifi: wifi, guest: url.absoluteString, size: Self.qrSize)
+            }
+        }
+        #endif
+    }
+
+    // MARK: Two steps (Wi‑Fi set)
+
+    @ViewBuilder private func twoSteps(url: URL, wifi: String) -> some View {
+        let wifiStep = step(1, title: "Join Wi\u{2011}Fi") {
+            Text("Network: \(model.shownWifi.ssid)")
+                .font(.system(size: 13))
+                .foregroundStyle(.white.opacity(0.6))
+        } code: {
+            JoinQRTile(payload: wifi, symbol: "wifi", plain: model.shownWifi.simpleQR, size: Self.qrSize)
+                .accessibilityLabel("Join Wi\u{2011}Fi QR code")
+        }
+        let queueStep = step(2, title: "Join queue") {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("or go to")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.6))
+                Text(Self.display(model.friendlyURL ?? url))
+                    .font(.system(size: 15, weight: .semibold).monospaced())
+                    .foregroundStyle(.white.opacity(0.9))
+            }
+        } code: {
+            JoinQRTile(payload: url.absoluteString, symbol: "music.note", size: Self.qrSize)
+                .accessibilityLabel("Join queue QR code")
+        }
+        if compact {
+            VStack(spacing: 0) {
+                wifiStep.padding(.bottom, 12)
+                Rectangle().fill(.white.opacity(0.15)).frame(height: 1)
+                queueStep.padding(.top, 12)
+            }
+            .padding(14)
+        } else {
+            HStack(spacing: 0) {
+                wifiStep.padding(.trailing, 14)
+                Rectangle().fill(.white.opacity(0.15)).frame(width: 1)
+                queueStep.padding(.leading, 14)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(14)
+        }
+    }
+
+    private func step(_ number: Int, title: String, @ViewBuilder detail: () -> some View,
+                      @ViewBuilder code: () -> some View) -> some View {
+        // Text from the tile's top edge, so both steps' badges and titles line up.
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                JoinStepBadge(number: number)
+                    .padding(.bottom, 2)
+                Text(title)
+                    .font(.system(size: 18, weight: .bold))
+                detail()
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(.white)
+            Spacer(minLength: 0)
+            code()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    // MARK: One step (no Wi‑Fi, or phone queueing off)
+
+    private var oneStep: some View {
         HStack(spacing: 18) {
             if let url = model.guestURL {
-                if compact {
-                    VStack(spacing: 14) {
-                        qr(url.absoluteString)
-                        if let wifi = model.wifiJoinPayload { wifiQR(wifi) }
-                    }
-                } else {
-                    qr(url.absoluteString)
-                }
+                qr(url.absoluteString)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Queue from your phone")
                         .font(.system(size: 19, weight: .bold))
@@ -1003,7 +1081,6 @@ struct GuestQRCard: View {
                 }
                 .foregroundStyle(.white)
                 Spacer(minLength: 0)
-                if !compact, let wifi = model.wifiJoinPayload { wifiQR(wifi) }
             } else {
                 Label("Phone queueing is off. Connect the \(DeviceKind.noun) to Wi\u{2011}Fi.", systemImage: "wifi.slash")
                     .font(.system(size: 15))
@@ -1011,26 +1088,6 @@ struct GuestQRCard: View {
             }
         }
         .padding(14)
-        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-
-    @ViewBuilder private func wifiQR(_ wifi: String) -> some View {
-        if model.shownWifi.simpleQR {
-            VStack(spacing: 4) {
-                QRCodeView(payload: wifi, inverted: true)
-                    .frame(width: 64, height: 64)
-                    .opacity(0.75)
-                Text("Join Wi\u{2011}Fi")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.5))
-            }
-        } else {
-            // The Wi‑Fi symbol says what it is, so no caption; it takes the caption's room.
-            HalftoneQRCode(payload: wifi, symbol: "wifi", symbolScale: 0.6, dotScale: 0.7)
-                .frame(width: 80, height: 80)
-                .opacity(0.75)
-                .accessibilityLabel("Join Wi\u{2011}Fi QR code")
-        }
     }
 
     private func qr(_ payload: String, size: CGFloat = 108) -> some View {

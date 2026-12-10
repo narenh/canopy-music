@@ -1008,9 +1008,9 @@ struct GuestQRCard: View {
                                      address: Self.display(model.friendlyURL ?? url), payload: url.absoluteString, metrics: .pad)
         if compact {
             VStack(spacing: 0) {
-                wifiStep.padding(.bottom, 12)
+                wifiStep.withBadgeBeside().padding(.bottom, 12)
                 Rectangle().fill(.white.opacity(0.15)).frame(height: 1)
-                queueStep.padding(.top, 12)
+                queueStep.withBadgeBeside().padding(.top, 12)
             }
             .padding(14)
         } else {

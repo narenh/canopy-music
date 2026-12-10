@@ -237,35 +237,71 @@ struct JoinStepView: View {
     var address: String?
     let payload: String
     let metrics: JoinStepMetrics
+    /// The badge left of the text, centred on the title line (stacked steps, which have the
+    /// width); otherwise above the title.
+    var badgeBeside = false
 
     var body: some View {
         // Text from the tile's top edge, so both steps' badges and titles line up.
         HStack(alignment: .top, spacing: metrics.codeGap) {
-            VStack(alignment: .leading, spacing: metrics.lineSpacing) {
-                JoinStepBadge(number: number, size: metrics.badge)
-                Text(title)
-                    .font(.system(size: metrics.title, weight: .bold))
-                    .lineLimit(1)
-                Text(detail)
-                    .font(.system(size: metrics.detail))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                if let address {
-                    // Zone names make long addresses (`living-room.local`): a second line before shrinking.
-                    Text(address)
-                        .font(.system(size: metrics.address, weight: .semibold).monospaced())
-                        .foregroundStyle(.white.opacity(0.9))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.6)
+            if badgeBeside {
+                HStack(alignment: .titleLine, spacing: metrics.badge * 0.45) {
+                    badge.alignmentGuide(.titleLine) { $0[VerticalAlignment.center] }
+                    text
+                }
+            } else {
+                VStack(alignment: .leading, spacing: metrics.lineSpacing) {
+                    badge
+                    text
                 }
             }
-            .foregroundStyle(.white)
             Spacer(minLength: 0)
             JoinQRTile(payload: payload, metrics: metrics)
         }
+        .foregroundStyle(.white)
         .frame(maxWidth: .infinity)
     }
+
+    /// This step with the badge beside the text.
+    func withBadgeBeside() -> JoinStepView {
+        var step = self
+        step.badgeBeside = true
+        return step
+    }
+
+    private var badge: some View {
+        JoinStepBadge(number: number, size: metrics.badge)
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: metrics.lineSpacing) {
+            Text(title)
+                .font(.system(size: metrics.title, weight: .bold))
+                .lineLimit(1)
+                .alignmentGuide(.titleLine) { $0[VerticalAlignment.center] }
+            Text(detail)
+                .font(.system(size: metrics.detail))
+                .foregroundStyle(.white.opacity(0.6))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if let address {
+                // Zone names make long addresses (`living-room.local`): a second line before shrinking.
+                Text(address)
+                    .font(.system(size: metrics.address, weight: .semibold).monospaced())
+                    .foregroundStyle(.white.opacity(0.9))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
+            }
+        }
+    }
+}
+
+private extension VerticalAlignment {
+    /// The centre of a join step's title line.
+    enum TitleLine: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
+    }
+    static let titleLine = VerticalAlignment(TitleLine.self)
 }
 
 /// A large symbol drawn through the code ("halftone"): the symbol is filled light, and inside it

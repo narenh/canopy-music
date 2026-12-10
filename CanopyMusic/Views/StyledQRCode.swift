@@ -192,6 +192,82 @@ struct JoinStepBadge: View {
     }
 }
 
+/// Sizes for a join-card step, one set per platform, shared by both steps so they can't drift.
+struct JoinStepMetrics {
+    var badge: CGFloat
+    var title: CGFloat
+    var detail: CGFloat
+    var address: CGFloat
+    /// Between the badge, title and lines.
+    var lineSpacing: CGFloat
+    /// Between the text and the code.
+    var codeGap: CGFloat
+    var code: CGFloat
+    var codeCorner: CGFloat
+
+    /// White margin around the code inside its tile, a share of the tile's width (with the
+    /// generator's own one-module border, about two modules of quiet zone).
+    static let codeMargin: CGFloat = 0.04
+
+    static let pad = JoinStepMetrics(badge: 22, title: 16, detail: 13, address: 15, lineSpacing: 5,
+                                     codeGap: 12, code: 108, codeCorner: 12)
+    static let tv = JoinStepMetrics(badge: 32, title: 22, detail: 20, address: 21, lineSpacing: 7,
+                                    codeGap: 14, code: 150, codeCorner: 22)
+}
+
+/// A join-card code: the plain code on a white rounded tile, the same for both steps.
+struct JoinQRTile: View {
+    let payload: String
+    let metrics: JoinStepMetrics
+
+    var body: some View {
+        QRCodeView(payload: payload)
+            .padding(metrics.code * JoinStepMetrics.codeMargin)
+            .frame(width: metrics.code, height: metrics.code)
+            .background(.white, in: RoundedRectangle(cornerRadius: metrics.codeCorner, style: .continuous))
+    }
+}
+
+/// One step of the join card: badge, title, a dimmed line (and the address), and its code.
+/// Titles never shrink, so both steps' titles are always the same size.
+struct JoinStepView: View {
+    let number: Int
+    let title: String
+    let detail: String
+    var address: String?
+    let payload: String
+    let metrics: JoinStepMetrics
+
+    var body: some View {
+        // Text from the tile's top edge, so both steps' badges and titles line up.
+        HStack(alignment: .top, spacing: metrics.codeGap) {
+            VStack(alignment: .leading, spacing: metrics.lineSpacing) {
+                JoinStepBadge(number: number, size: metrics.badge)
+                Text(title)
+                    .font(.system(size: metrics.title, weight: .bold))
+                    .lineLimit(1)
+                Text(detail)
+                    .font(.system(size: metrics.detail))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let address {
+                    // Zone names make long addresses (`living-room.local`): a second line before shrinking.
+                    Text(address)
+                        .font(.system(size: metrics.address, weight: .semibold).monospaced())
+                        .foregroundStyle(.white.opacity(0.9))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+            .foregroundStyle(.white)
+            Spacer(minLength: 0)
+            JoinQRTile(payload: payload, metrics: metrics)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 /// A large symbol drawn through the code ("halftone"): the symbol is filled light, and inside it
 /// only each module's center carries the code (a dark dot where the code needs a gap). Scanners
 /// sample module centers, so the code still reads while the symbol stays big.
@@ -413,7 +489,10 @@ enum JoinQRCheck {
     @MainActor static func run(_ codes: [(name: String, view: AnyView, expected: String)]) {
         for code in codes {
             for scale in [1.0, 2.0] {
-                let shown = code.view.padding(20).background(Color(red: 0.12, green: 0.08, blue: 0.1))
+                // On the card as shown: its 8% white over a dark party background.
+                let shown = code.view.padding(20)
+                    .background(.white.opacity(0.08))
+                    .background(Color(red: 0.12, green: 0.08, blue: 0.1))
                 let renderer = ImageRenderer(content: shown)
                 renderer.scale = scale
                 guard let image = renderer.cgImage else { print("[joinqr] \(code.name) @\(scale)x render failed"); continue }
